@@ -3,183 +3,553 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>노무 급여 계산기</title>
+  <title>노무 급여대장 · 임금명세서 (2026 참고용)</title>
   <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --line: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+    }
     * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 640px;
-      margin: 20px auto;
-      padding: 0 14px 40px;
-      background: #f8fafc;
-      color: #0f172a;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 18px 14px 56px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
     }
     .card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
       padding: 16px;
+      margin-bottom: 14px;
     }
-    h2 { margin: 0 0 14px; font-size: 20px; }
-    .row {
+    .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 12px;
     }
-    @media (max-width: 480px) {
-      .row { grid-template-columns: 1fr; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
     label {
       display: flex;
       flex-direction: column;
-      font-size: 13px;
       gap: 5px;
-      color: #334155;
-      min-width: 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
     }
-    input, select {
+    input, select, textarea {
       width: 100%;
-      min-width: 0;
       padding: 10px 12px;
-      font-size: 15px;
+      font-size: 14px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 9px;
       background: #fff;
+      color: var(--ink);
     }
-    button {
-      width: 100%;
-      padding: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      background: #2563eb;
-      color: #fff;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    button.btn {
+      padding: 10px 14px;
+      border-radius: 9px;
       border: none;
-      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
       cursor: pointer;
     }
-    .box {
-      background: #f1f5f9;
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 16px;
-      line-height: 1.8;
-      font-size: 15px;
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-teal { background: var(--accent); color: #fff; }
+    .btn-light { background: #e2e8f0; color: var(--ink); }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi .k-label { font-size: 12px; color: #1e40af; font-weight: 600; }
+    .kpi .k-val { font-size: 18px; font-weight: 800; margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .slip {
+      border: 1px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      background: #fff;
+    }
+    .slip-head {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
     }
     .note {
       font-size: 12px;
-      color: #64748b;
-      margin-top: 12px;
+      color: var(--muted);
       line-height: 1.5;
+      margin-top: 10px;
+    }
+    .hidden { display: none; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .tabs, #tab-calc, #tab-ledger .no-print, .no-print { display: none !important; }
+      #tab-slip { display: block !important; }
+      .card, .slip { border: none; box-shadow: none; padding: 0; }
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>노무 급여 계산기</h2>
-
-    <div class="row">
-      <label>근로자명<input id="workerName" type="text" placeholder="예: 홍길동"></label>
-      <label>임금 형태
-        <select id="payType" onchange="calc()">
-          <option value="monthly">월급제</option>
-          <option value="hourly">시급제</option>
-        </select>
+  <header>
+    <div>
+      <h1>노무 급여대장 · 임금명세서</h1>
+      <div class="sub">직원 다중 등록 · 월 급여대장 합계 · CSV 내보내기 · 명세서 인쇄 (로컬 저장)</div>
+    </div>
+    <div style="min-width:200px;">
+      <label style="margin:0;">정산 귀속월
+        <input id="payMonth" type="month" value="2026-12" onchange="renderAll()">
       </label>
     </div>
+  </header>
 
-    <div class="row">
-      <label>주 근로일수(일)<input id="workDays" type="number" min="1" max="7" step="0.5" value="5" oninput="calc()"></label>
-      <label>1일 근무시간(시간)<input id="workHours" type="number" min="0" max="24" step="0.5" value="9" oninput="calc()"></label>
+  <nav class="tabs no-print">
+    <button class="tab-btn active" data-tab="calc" onclick="switchTab('calc')">1. 직원 등록·계산</button>
+    <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">2. 월 급여대장</button>
+    <button class="tab-btn" data-tab="slip" onclick="switchTab('slip')">3. 임금명세서</button>
+  </nav>
+
+  <section id="tab-calc">
+    <div class="card">
+      <div class="grid-3">
+        <label>사업장명<input id="bizName" type="text" value="우리사업장" oninput="saveMeta()"></label>
+        <label>직원명<input id="workerName" type="text" placeholder="예: 김민수"></label>
+        <label>임금 형태
+          <select id="payType" onchange="updatePayLabel(); previewCalc()">
+            <option value="monthly">월급제</option>
+            <option value="hourly">시급제</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid-3">
+        <label>주 근로일수(일)<input id="workDays" type="number" min="1" max="7" step="0.5" value="5" oninput="previewCalc()"></label>
+        <label>1일 근무시간(시간)<input id="workHours" type="number" min="0" max="24" step="0.5" value="9" oninput="previewCalc()"></label>
+        <label>1일 휴게시간(시간)<input id="breakHours" type="number" min="0" max="12" step="0.5" value="1" oninput="previewCalc()"></label>
+      </div>
+
+      <div class="grid-3">
+        <label id="payLabel">기본급(원)<input id="payAmount" type="number" min="0" step="1000" value="2500000" oninput="previewCalc()"></label>
+        <label>비과세 식대(원)<input id="meal" type="number" min="0" step="1000" value="200000" oninput="previewCalc()"></label>
+        <label>월 연장근로시간<input id="ot" type="number" min="0" step="0.5" value="10" oninput="previewCalc()"></label>
+      </div>
+
+      <div class="grid-2">
+        <label>사업장 규모
+          <select id="size" onchange="previewCalc()">
+            <option value="over5">5인 이상 (1.5배)</option>
+            <option value="under5">5인 미만 (1.0배)</option>
+          </select>
+        </label>
+        <label>주휴수당 기준(시급제)
+          <select id="weeklyHoliday" onchange="previewCalc()">
+            <option value="auto">주 15시간 이상 자동 반영</option>
+            <option value="exclude">별도 지급/제외</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" onclick="saveWorker()">급여대장에 저장/추가</button>
+        <button class="btn btn-light" onclick="clearForm()">입력 초기화</button>
+      </div>
+
+      <div id="previewBox" class="note" style="background:#f8fafc;padding:12px;border-radius:10px;border:1px solid var(--line);margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section id="tab-ledger" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><div class="k-label">등록 인원</div><div class="k-val" id="kpiCount">0명</div></div>
+      <div class="kpi"><div class="k-label">지급총액 합계</div><div class="k-val" id="kpiGross">0원</div></div>
+      <div class="kpi"><div class="k-label">공제합계(근사)</div><div class="k-val" id="kpiIns">0원</div></div>
+      <div class="kpi"><div class="k-label">실수령액 합계</div><div class="k-val" id="kpiNet">0원</div></div>
     </div>
 
-    <div class="row">
-      <label>1일 휴게시간(시간)<input id="breakHours" type="number" min="0" max="12" step="0.5" value="1" oninput="calc()"></label>
-      <label id="payLabel">기본급(원)<input id="payAmount" type="number" min="0" step="1000" value="2500000" oninput="calc()"></label>
+    <div class="card">
+      <div class="actions no-print" style="margin-top:0;margin-bottom:12px;">
+        <button class="btn btn-teal" onclick="exportCsv()">CSV 다운로드(엑셀용)</button>
+        <button class="btn btn-light" onclick="switchTab('calc')">+ 직원 추가</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>직원명</th>
+              <th>형태</th>
+              <th>주 근무</th>
+              <th class="num">통상시급</th>
+              <th class="num">주휴수당</th>
+              <th class="num">연장수당</th>
+              <th class="num">지급총액</th>
+              <th class="num">공제(근사)</th>
+              <th class="num">실수령액</th>
+              <th class="no-print">관리</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+      <p class="note">※ 본 계산기는 참고용이며, 실제 신고·지급 및 간이세액표 적용 전 노무사·세무사 확인이 필요합니다.</p>
     </div>
+  </section>
 
-    <div class="row">
-      <label>비과세 식대(원)<input id="meal" type="number" min="0" step="1000" value="200000" oninput="calc()"></label>
-      <label>월 연장근로시간<input id="ot" type="number" min="0" step="0.5" value="10" oninput="calc()"></label>
+  <section id="tab-slip" class="hidden">
+    <div class="card no-print">
+      <div class="grid-2" style="margin-bottom:0;">
+        <label>명세서 대상 직원 선택
+          <select id="slipSelect" onchange="renderSlip()"></select>
+        </label>
+        <div class="actions" style="align-items:flex-end;">
+          <button class="btn btn-primary" onclick="window.print()">인쇄 / PDF 저장</button>
+          <button class="btn btn-light" onclick="copySlipText()">텍스트 복사</button>
+        </div>
+      </div>
     </div>
-
-    <div class="row">
-      <label>사업장 규모
-        <select id="size" onchange="calc()">
-          <option value="over5">5인 이상 (1.5배)</option>
-          <option value="under5">5인 미만 (1.0배)</option>
-        </select>
-      </label>
-      <label>주휴수당 포함 여부
-        <select id="weeklyHoliday" onchange="calc()">
-          <option value="auto">주 15시간 이상 자동 반영</option>
-          <option value="exclude">별도 지급/제외</option>
-        </select>
-      </label>
-    </div>
-
-    <button onclick="calc()">계산하기</button>
-    <div class="box" id="out"></div>
-    <p class="note">
-      ※ 본 계산기는 참고용이며, 실제 신고·지급 전 노무사·세무사 확인이 필요합니다.<br>
-      ※ 월급제 통상시급은 기본급 ÷ 209 기준, 주휴수당은 (주 소정근로시간 ÷ 40) × 8 × 통상시급 × 4.345 근사치로 표시됩니다.
-    </p>
-  </div>
+    <div id="slipContainer" class="slip"></div>
+  </section>
 
   <script>
+    const KEY = 'payroll_ledger_v1';
     const cut10 = v => Math.floor(v / 10) * 10;
+    let editingId = null;
 
-    function calc() {
-      const workerName = document.getElementById('workerName').value.trim() || '미입력';
-      const payType = document.getElementById('payType').value;
-      const workDays = Math.max(0, +document.getElementById('workDays').value || 0);
-      const workHours = Math.max(0, +document.getElementById('workHours').value || 0);
-      const breakHours = Math.max(0, +document.getElementById('breakHours').value || 0);
-      const payAmount = Math.max(0, +document.getElementById('payAmount').value || 0);
-      const meal = Math.max(0, +document.getElementById('meal').value || 0);
-      const ot = Math.max(0, +document.getElementById('ot').value || 0);
-      const over5 = document.getElementById('size').value === 'over5';
-      const weeklyHolidayMode = document.getElementById('weeklyHoliday').value;
+    let store = loadStore();
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return { bizName: '우리사업장', workers: [] };
+        const d = JSON.parse(raw);
+        return { bizName: d.bizName || '우리사업장', workers: Array.isArray(d.workers) ? d.workers : [] };
+      } catch {
+        return { bizName: '우리사업장', workers: [] };
+      }
+    }
+    function saveStore() {
+      localStorage.setItem(KEY, JSON.stringify(store));
+    }
+    function saveMeta() {
+      store.bizName = document.getElementById('bizName').value.trim() || '우리사업장';
+      saveStore();
+      renderSlip();
+    }
 
-      document.getElementById('payLabel').firstChild.textContent =
-        payType === 'monthly' ? '기본급(원)' : '시급(원)';
+    function computeWorker(w) {
+      const workDays = Math.max(0, +w.workDays || 0);
+      const workHours = Math.max(0, +w.workHours || 0);
+      const breakHours = Math.max(0, +w.breakHours || 0);
+      const payAmount = Math.max(0, +w.payAmount || 0);
+      const meal = Math.max(0, +w.meal || 0);
+      const ot = Math.max(0, +w.ot || 0);
+      const over5 = w.size === 'over5';
 
-      const netDailyHours = Math.max(0, workHours - breakHours);
-      const weeklyHours = workDays * netDailyHours;
-      const hourly = payType === 'monthly' ? payAmount / 209 : payAmount;
+      const netDaily = Math.max(0, workHours - breakHours);
+      const weeklyHours = workDays * netDaily;
+      const hourly = w.payType === 'monthly' ? payAmount / 209 : payAmount;
 
-      const qualifiesWeeklyHoliday = weeklyHolidayMode === 'auto' && weeklyHours >= 15;
-      const weeklyHolidayHours = qualifiesWeeklyHoliday ? (Math.min(weeklyHours, 40) / 40) * 8 : 0;
-      const weeklyHolidayPayMonthly = cut10(weeklyHolidayHours * hourly * 4.345);
+      const qualifiesHoliday = w.weeklyHoliday === 'auto' && weeklyHours >= 15;
+      const holidayPay = w.payType === 'hourly' && qualifiesHoliday
+        ? cut10((Math.min(weeklyHours, 40) / 40) * 8 * hourly * 4.345)
+        : 0;
 
-      const basePayMonthly = payType === 'monthly'
+      const basePay = w.payType === 'monthly'
         ? payAmount
         : cut10(weeklyHours * hourly * 4.345);
 
       const otPay = cut10(ot * hourly * (over5 ? 1.5 : 1.0));
-      const gross = basePayMonthly + (payType === 'hourly' ? weeklyHolidayPayMonthly : 0) + meal + otPay;
+      const gross = basePay + holidayPay + meal + otPay;
       const taxable = Math.max(0, gross - meal);
-      const ins = cut10(taxable * 0.045) + cut10(taxable * 0.03545) + cut10(taxable * 0.009);
+      const np = cut10(taxable * 0.045);
+      const hi = cut10(taxable * 0.03545);
+      const ei = cut10(taxable * 0.009);
+      const ins = np + hi + ei;
       const net = gross - ins;
 
-      document.getElementById('out').innerHTML =
-        `근로자: <b>${escapeHtml(workerName)}</b> (주 ${workDays}일 · 실근로 ${netDailyHours}시간/일 · 주 ${weeklyHours}시간)<br>` +
-        `통상시급: <b>${Math.round(hourly).toLocaleString()}원</b><br>` +
-        (payType === 'hourly'
-          ? `기본급 환산(월): <b>${basePayMonthly.toLocaleString()}원</b><br>` +
-            `주휴수당 근사치(월): <b>${weeklyHolidayPayMonthly.toLocaleString()}원</b><br>`
-          : `주휴수당 기준 충족 여부: <b>${qualifiesWeeklyHoliday ? '충족 (월급 내 포함 가정)' : '미충족/제외'}</b><br>`) +
-        `연장수당: <b>${otPay.toLocaleString()}원</b><br>` +
-        `지급총액: <b>${gross.toLocaleString()}원</b><br>` +
-        `4대보험 근사치: <b>${ins.toLocaleString()}원</b><br>` +
-        `예상 실수령액: <b>${net.toLocaleString()}원</b>`;
+      return { netDaily, weeklyHours, hourly, qualifiesHoliday, basePay, holidayPay, otPay, meal, gross, np, hi, ei, ins, net };
     }
 
-    function escapeHtml(s) {
+    function readForm() {
+      return {
+        id: editingId || ('w_' + Date.now()),
+        name: document.getElementById('workerName').value.trim() || '이름미상',
+        payType: document.getElementById('payType').value,
+        workDays: +document.getElementById('workDays').value || 0,
+        workHours: +document.getElementById('workHours').value || 0,
+        breakHours: +document.getElementById('breakHours').value || 0,
+        payAmount: +document.getElementById('payAmount').value || 0,
+        meal: +document.getElementById('meal').value || 0,
+        ot: +document.getElementById('ot').value || 0,
+        size: document.getElementById('size').value,
+        weeklyHoliday: document.getElementById('weeklyHoliday').value
+      };
+    }
+
+    function updatePayLabel() {
+      const isMonthly = document.getElementById('payType').value === 'monthly';
+      document.getElementById('payLabel').firstChild.textContent = isMonthly ? '기본급(원)' : '시급(원)';
+    }
+
+    function previewCalc() {
+      const w = readForm();
+      const c = computeWorker(w);
+      document.getElementById('previewBox').innerHTML =
+        `<b>미리보기</b> · 주 ${w.workDays}일 / 실근로 ${c.netDaily}h/일 (주 ${c.weeklyHours}h) · ` +
+        `통상시급 <b>${Math.round(c.hourly).toLocaleString()}원</b> · ` +
+        `지급총액 <b>${c.gross.toLocaleString()}원</b> · ` +
+        `예상 실수령액 <b>${c.net.toLocaleString()}원</b>`;
+    }
+
+    function saveWorker() {
+      const w = readForm();
+      const idx = store.workers.findIndex(x => x.id === w.id);
+      if (idx >= 0) store.workers[idx] = w;
+      else store.workers.push(w);
+      editingId = null;
+      saveStore();
+      clearForm();
+      renderAll();
+      switchTab('ledger');
+    }
+
+    function editWorker(id) {
+      const w = store.workers.find(x => x.id === id);
+      if (!w) return;
+      editingId = w.id;
+      document.getElementById('workerName').value = w.name;
+      document.getElementById('payType').value = w.payType;
+      document.getElementById('workDays').value = w.workDays;
+      document.getElementById('workHours').value = w.workHours;
+      document.getElementById('breakHours').value = w.breakHours;
+      document.getElementById('payAmount').value = w.payAmount;
+      document.getElementById('meal').value = w.meal;
+      document.getElementById('ot').value = w.ot;
+      document.getElementById('size').value = w.size;
+      document.getElementById('weeklyHoliday').value = w.weeklyHoliday;
+      updatePayLabel();
+      previewCalc();
+      switchTab('calc');
+    }
+
+    function deleteWorker(id) {
+      store.workers = store.workers.filter(x => x.id !== id);
+      saveStore();
+      renderAll();
+    }
+
+    function clearForm() {
+      editingId = null;
+      document.getElementById('workerName').value = '';
+      document.getElementById('workDays').value = 5;
+      document.getElementById('workHours').value = 9;
+      document.getElementById('breakHours').value = 1;
+      document.getElementById('payAmount').value = document.getElementById('payType').value === 'monthly' ? 2500000 : 12000;
+      document.getElementById('meal').value = 200000;
+      document.getElementById('ot').value = 10;
+      previewCalc();
+    }
+
+    function switchTab(tab) {
+      ['calc', 'ledger', 'slip'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        document.querySelector(`.tab-btn[data-tab="${t}"]`).classList.toggle('active', t === tab);
+      });
+      renderAll();
+    }
+
+    function esc(s) {
       return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    calc();
+    function renderAll() {
+      document.getElementById('bizName').value = store.bizName;
+      const body = document.getElementById('ledgerBody');
+      let sumGross = 0, sumIns = 0, sumNet = 0;
+
+      body.innerHTML = store.workers.length ? store.workers.map(w => {
+        const c = computeWorker(w);
+        sumGross += c.gross; sumIns += c.ins; sumNet += c.net;
+        return `<tr>
+          <td><b>${esc(w.name)}</b></td>
+          <td>${w.payType === 'monthly' ? '월급' : '시급'}</td>
+          <td>${w.workDays}일·${c.weeklyHours}h</td>
+          <td class="num">${Math.round(c.hourly).toLocaleString()}</td>
+          <td class="num">${c.holidayPay.toLocaleString()}</td>
+          <td class="num">${c.otPay.toLocaleString()}</td>
+          <td class="num"><b>${c.gross.toLocaleString()}</b></td>
+          <td class="num">${c.ins.toLocaleString()}</td>
+          <td class="num"><b>${c.net.toLocaleString()}</b></td>
+          <td class="no-print">
+            <button class="btn btn-light" style="padding:4px 8px;font-size:12px;" onclick="editWorker('${w.id}')">수정</button>
+            <button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteWorker('${w.id}')">삭제</button>
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="10" style="text-align:center;color:#64748b;padding:24px;">등록된 직원이 없습니다. '1. 직원 등록·계산' 탭에서 추가하세요.</td></tr>`;
+
+      document.getElementById('kpiCount').textContent = `${store.workers.length}명`;
+      document.getElementById('kpiGross').textContent = `${sumGross.toLocaleString()}원`;
+      document.getElementById('kpiIns').textContent = `${sumIns.toLocaleString()}원`;
+      document.getElementById('kpiNet').textContent = `${sumNet.toLocaleString()}원`;
+
+      const sel = document.getElementById('slipSelect');
+      const prev = sel.value;
+      sel.innerHTML = store.workers.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
+      if (store.workers.some(w => w.id === prev)) sel.value = prev;
+      renderSlip();
+    }
+
+    function renderSlip() {
+      const month = document.getElementById('payMonth').value || '2026-12';
+      const id = document.getElementById('slipSelect').value;
+      const w = store.workers.find(x => x.id === id) || store.workers[0];
+      const box = document.getElementById('slipContainer');
+      if (!w) {
+        box.innerHTML = `<p class="note" style="text-align:center;">명세서를 출력할 직원을 먼저 등록해 주세요.</p>`;
+        return;
+      }
+      const c = computeWorker(w);
+      box.innerHTML = `
+        <div class="slip-head">
+          <div>
+            <div style="font-size:18px;font-weight:800;">임금명세서</div>
+            <div class="sub">${esc(store.bizName)} · 귀속월 ${esc(month)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700;">성명: ${esc(w.name)}</div>
+            <div class="sub">주 ${w.workDays}일 · 실근로 ${c.netDaily}h/일 (주 ${c.weeklyHours}h)</div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;">지급 내역</div>
+            <table>
+              <tr><td>기본급/환산급</td><td class="num">${c.basePay.toLocaleString()}원</td></tr>
+              <tr><td>주휴수당(근사)</td><td class="num">${c.holidayPay.toLocaleString()}원</td></tr>
+              <tr><td>연장근로수당</td><td class="num">${c.otPay.toLocaleString()}원</td></tr>
+              <tr><td>비과세 식대</td><td class="num">${c.meal.toLocaleString()}원</td></tr>
+              <tr><th>지급총액</th><th class="num">${c.gross.toLocaleString()}원</th></tr>
+            </table>
+          </div>
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;">공제 내역(근사)</div>
+            <table>
+              <tr><td>국민연금(4.5%)</td><td class="num">${c.np.toLocaleString()}원</td></tr>
+              <tr><td>건강·장기요양</td><td class="num">${c.hi.toLocaleString()}원</td></tr>
+              <tr><td>고용보험(0.9%)</td><td class="num">${c.ei.toLocaleString()}원</td></tr>
+              <tr><td>공제합계</td><td class="num">${c.ins.toLocaleString()}원</td></tr>
+              <tr><th>차인지급액</th><th class="num">${c.net.toLocaleString()}원</th></tr>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function copySlipText() {
+      const text = document.getElementById('slipContainer').innerText.trim();
+      if (!text) return;
+      navigator.clipboard?.writeText(text).then(() => alert('명세서 텍스트를 복사했습니다.'));
+    }
+
+    function exportCsv() {
+      const month = document.getElementById('payMonth').value || '2026-12';
+      const header = ['귀속월','사업장','직원명','형태','주근로일수','주근로시간','통상시급','주휴수당','연장수당','식대','지급총액','공제합계','실수령액'];
+      const rows = store.workers.map(w => {
+        const c = computeWorker(w);
+        return [month, store.bizName, w.name, w.payType, w.workDays, c.weeklyHours, Math.round(c.hourly), c.holidayPay, c.otPay, c.meal, c.gross, c.ins, c.net];
+      });
+      const csv = '﻿' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
+');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `급여대장_${month}.csv`;
+      a.click();
+    }
+
+    updatePayLabel();
+    previewCalc();
+    renderAll();
   </script>
 </body>
+
 </html>
