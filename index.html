@@ -3,56 +3,182 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>노무 급여 계산기 (2026 참고용)</title>
+  <title>노무 급여 계산기</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; background: #fff; }
-    h2 { margin-top: 0; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; color: #333; }
-    input, select { padding: 10px; font-size: 15px; border: 1px solid #ccc; border-radius: 8px; }
-    button { width: 100%; padding: 12px; font-size: 16px; font-weight: bold; background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
-    .box { background: #f5f6f8; padding: 16px; border-radius: 10px; margin-top: 16px; line-height: 1.7; font-size: 15px; }
-    .note { font-size: 12px; color: #666; margin-top: 12px; line-height: 1.4; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 640px;
+      margin: 20px auto;
+      padding: 0 14px 40px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h2 { margin: 0 0 14px; font-size: 20px; }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr; }
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      gap: 5px;
+      color: #334155;
+      min-width: 0;
+    }
+    input, select {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .box {
+      background: #f1f5f9;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 16px;
+      line-height: 1.8;
+      font-size: 15px;
+    }
+    .note {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <h2>노무 급여 계산기</h2>
-  <div class="row">
-    <label>기본급(원)<input id="base" type="number" value="2500000"></label>
-    <label>비과세 식대(원)<input id="meal" type="number" value="200000"></label>
+  <div class="card">
+    <h2>노무 급여 계산기</h2>
+
+    <div class="row">
+      <label>근로자명<input id="workerName" type="text" placeholder="예: 홍길동"></label>
+      <label>임금 형태
+        <select id="payType" onchange="calc()">
+          <option value="monthly">월급제</option>
+          <option value="hourly">시급제</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <label>주 근로일수(일)<input id="workDays" type="number" min="1" max="7" step="0.5" value="5" oninput="calc()"></label>
+      <label>1일 근무시간(시간)<input id="workHours" type="number" min="0" max="24" step="0.5" value="9" oninput="calc()"></label>
+    </div>
+
+    <div class="row">
+      <label>1일 휴게시간(시간)<input id="breakHours" type="number" min="0" max="12" step="0.5" value="1" oninput="calc()"></label>
+      <label id="payLabel">기본급(원)<input id="payAmount" type="number" min="0" step="1000" value="2500000" oninput="calc()"></label>
+    </div>
+
+    <div class="row">
+      <label>비과세 식대(원)<input id="meal" type="number" min="0" step="1000" value="200000" oninput="calc()"></label>
+      <label>월 연장근로시간<input id="ot" type="number" min="0" step="0.5" value="10" oninput="calc()"></label>
+    </div>
+
+    <div class="row">
+      <label>사업장 규모
+        <select id="size" onchange="calc()">
+          <option value="over5">5인 이상 (1.5배)</option>
+          <option value="under5">5인 미만 (1.0배)</option>
+        </select>
+      </label>
+      <label>주휴수당 포함 여부
+        <select id="weeklyHoliday" onchange="calc()">
+          <option value="auto">주 15시간 이상 자동 반영</option>
+          <option value="exclude">별도 지급/제외</option>
+        </select>
+      </label>
+    </div>
+
+    <button onclick="calc()">계산하기</button>
+    <div class="box" id="out"></div>
+    <p class="note">
+      ※ 본 계산기는 참고용이며, 실제 신고·지급 전 노무사·세무사 확인이 필요합니다.<br>
+      ※ 월급제 통상시급은 기본급 ÷ 209 기준, 주휴수당은 (주 소정근로시간 ÷ 40) × 8 × 통상시급 × 4.345 근사치로 표시됩니다.
+    </p>
   </div>
-  <div class="row">
-    <label>연장근로시간(월)<input id="ot" type="number" value="10"></label>
-    <label>사업장 규모
-      <select id="size">
-        <option value="over5">5인 이상 (1.5배)</option>
-        <option value="under5">5인 미만 (1.0배)</option>
-      </select>
-    </label>
-  </div>
-  <button onclick="calc()">계산하기</button>
-  <div class="box" id="out"></div>
-  <p class="note">※ 본 계산기는 참고용이며, 실제 신고·지급 전 노무사·세무사 확인이 필요합니다.</p>
+
   <script>
     const cut10 = v => Math.floor(v / 10) * 10;
+
     function calc() {
-      const base = +document.getElementById('base').value || 0;
-      const meal = +document.getElementById('meal').value || 0;
-      const ot = +document.getElementById('ot').value || 0;
+      const workerName = document.getElementById('workerName').value.trim() || '미입력';
+      const payType = document.getElementById('payType').value;
+      const workDays = Math.max(0, +document.getElementById('workDays').value || 0);
+      const workHours = Math.max(0, +document.getElementById('workHours').value || 0);
+      const breakHours = Math.max(0, +document.getElementById('breakHours').value || 0);
+      const payAmount = Math.max(0, +document.getElementById('payAmount').value || 0);
+      const meal = Math.max(0, +document.getElementById('meal').value || 0);
+      const ot = Math.max(0, +document.getElementById('ot').value || 0);
       const over5 = document.getElementById('size').value === 'over5';
-      const hourly = base / 209;
+      const weeklyHolidayMode = document.getElementById('weeklyHoliday').value;
+
+      document.getElementById('payLabel').firstChild.textContent =
+        payType === 'monthly' ? '기본급(원)' : '시급(원)';
+
+      const netDailyHours = Math.max(0, workHours - breakHours);
+      const weeklyHours = workDays * netDailyHours;
+      const hourly = payType === 'monthly' ? payAmount / 209 : payAmount;
+
+      const qualifiesWeeklyHoliday = weeklyHolidayMode === 'auto' && weeklyHours >= 15;
+      const weeklyHolidayHours = qualifiesWeeklyHoliday ? (Math.min(weeklyHours, 40) / 40) * 8 : 0;
+      const weeklyHolidayPayMonthly = cut10(weeklyHolidayHours * hourly * 4.345);
+
+      const basePayMonthly = payType === 'monthly'
+        ? payAmount
+        : cut10(weeklyHours * hourly * 4.345);
+
       const otPay = cut10(ot * hourly * (over5 ? 1.5 : 1.0));
-      const gross = base + meal + otPay;
+      const gross = basePayMonthly + (payType === 'hourly' ? weeklyHolidayPayMonthly : 0) + meal + otPay;
       const taxable = Math.max(0, gross - meal);
       const ins = cut10(taxable * 0.045) + cut10(taxable * 0.03545) + cut10(taxable * 0.009);
       const net = gross - ins;
+
       document.getElementById('out').innerHTML =
+        `근로자: <b>${escapeHtml(workerName)}</b> (주 ${workDays}일 · 실근로 ${netDailyHours}시간/일 · 주 ${weeklyHours}시간)<br>` +
         `통상시급: <b>${Math.round(hourly).toLocaleString()}원</b><br>` +
+        (payType === 'hourly'
+          ? `기본급 환산(월): <b>${basePayMonthly.toLocaleString()}원</b><br>` +
+            `주휴수당 근사치(월): <b>${weeklyHolidayPayMonthly.toLocaleString()}원</b><br>`
+          : `주휴수당 기준 충족 여부: <b>${qualifiesWeeklyHoliday ? '충족 (월급 내 포함 가정)' : '미충족/제외'}</b><br>`) +
         `연장수당: <b>${otPay.toLocaleString()}원</b><br>` +
         `지급총액: <b>${gross.toLocaleString()}원</b><br>` +
         `4대보험 근사치: <b>${ins.toLocaleString()}원</b><br>` +
         `예상 실수령액: <b>${net.toLocaleString()}원</b>`;
     }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
     calc();
   </script>
 </body>
